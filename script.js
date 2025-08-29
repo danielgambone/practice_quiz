@@ -9,7 +9,27 @@ const questions = [
             "y = 2x + 1"
         ],
         answer: 1, // index of "y = 2x - 1"
-        hasGraph: true
+        hasGraph: true,
+        graphType: 'line'
+    },
+    {
+        question: "Look at the graph below. What is the range between the two points on the parabola?",
+        choices: [
+            "3",
+            "4",
+            "5",
+            "6"
+        ],
+        answer: 2, // index of "5"
+        hasGraph: true,
+        graphType: 'parabola',
+        parabola: {
+            a: 1, b: -4, c: 3, // y = x^2 - 4x + 3
+            points: [
+                {x: 1, y: 0},
+                {x: 4, y: 3}
+            ]
+        }
     }
 ];
 
@@ -27,7 +47,7 @@ function renderQuiz() {
             canvas.height = 300;
             canvas.style.display = 'block';
             canvas.style.marginBottom = '16px';
-            canvas.id = 'graph-canvas';
+            canvas.id = `graph-canvas-${i}`;
             qDiv.appendChild(canvas);
         }
         const choicesDiv = document.createElement('div');
@@ -43,12 +63,17 @@ function renderQuiz() {
         qDiv.appendChild(choicesDiv);
         form.appendChild(qDiv);
     });
-    // Draw graph for first question if present
-    if (questions[0].hasGraph) {
-        drawGraph();
-    }
-function drawGraph() {
-    const canvas = document.getElementById('graph-canvas');
+    // Draw graphs for questions with graphs
+    questions.forEach((q, i) => {
+        if (q.hasGraph) {
+            if (q.graphType === 'line') drawGraphLine(`graph-canvas-${i}`);
+            if (q.graphType === 'parabola') drawGraphParabola(`graph-canvas-${i}`, q.parabola);
+        }
+    });
+// ...existing code...
+
+function drawGraphLine(canvasId) {
+    const canvas = document.getElementById(canvasId);
     if (!canvas) return;
     const ctx = canvas.getContext('2d');
     ctx.clearRect(0, 0, canvas.width, canvas.height);
@@ -59,7 +84,7 @@ function drawGraph() {
     const graphWidth = canvas.width - marginLeft - 30;
     const graphHeight = canvas.height - marginBottom - 30;
 
-    // New x and y axis range: 0 to 10
+    // x and y axis range: 0 to 10
     const xMin = 0;
     const xMax = 10;
     const yMin = 0;
@@ -67,8 +92,6 @@ function drawGraph() {
 
     // Map function for coordinates
     function map(x, y) {
-        // x: 0 to 10 => marginLeft to marginLeft+graphWidth
-        // y: 0 to 10 => marginBottom+graphHeight to marginBottom
         const px = marginLeft + ((x - xMin) / (xMax - xMin)) * graphWidth;
         const py = canvas.height - marginBottom - ((y - yMin) / (yMax - yMin)) * graphHeight;
         return [px, py];
@@ -128,7 +151,6 @@ function drawGraph() {
     ctx.moveTo(x0, y0);
     for (let x = xMin; x <= xMax; x += 0.1) {
         let y = 2 * x - 1;
-        // Only plot if y is within yMin and yMax
         if (y >= yMin && y <= yMax) {
             let [px, py] = map(x, y);
             ctx.lineTo(px, py);
@@ -148,6 +170,113 @@ function drawGraph() {
     ctx.font = 'bold 18px Arial';
     ctx.fillStyle = '#e74c3c';
     ctx.fillText('(3, 5)', px + 14, py - 14);
+// ...existing code...
+
+function drawGraphParabola(canvasId, parabola) {
+    const canvas = document.getElementById(canvasId);
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+    // Match style and layout to line graph
+    const marginLeft = 60;
+    const marginBottom = 40;
+    const graphWidth = canvas.width - marginLeft - 30;
+    const graphHeight = canvas.height - marginBottom - 30;
+
+    // x and y axis range: 0 to 10
+    const xMin = 0;
+    const xMax = 10;
+    const yMin = 0;
+    const yMax = 10;
+
+    // Map function for coordinates
+    function map(x, y) {
+        const px = marginLeft + ((x - xMin) / (xMax - xMin)) * graphWidth;
+        const py = canvas.height - marginBottom - ((y - yMin) / (yMax - yMin)) * graphHeight;
+        return [px, py];
+    }
+
+    // Draw grid lines
+    ctx.strokeStyle = '#ddd';
+    ctx.lineWidth = 1;
+    for (let x = xMin; x <= xMax; x++) {
+        let [px, py0] = map(x, yMin);
+        let [, py1] = map(x, yMax);
+        ctx.beginPath();
+        ctx.moveTo(px, py0);
+        ctx.lineTo(px, py1);
+        ctx.stroke();
+        ctx.font = '15px Arial';
+        ctx.fillStyle = '#888';
+        ctx.fillText(x, px - 8, canvas.height - marginBottom + 18);
+    }
+    for (let y = yMin; y <= yMax; y += 2) {
+        let [px0, py] = map(xMin, y);
+        let [px1, ] = map(xMax, y);
+        ctx.beginPath();
+        ctx.moveTo(px0, py);
+        ctx.lineTo(px1, py);
+        ctx.stroke();
+        ctx.font = '15px Arial';
+        ctx.fillStyle = '#888';
+        ctx.fillText(y, marginLeft - 38, py + 5);
+    }
+
+    // Axes
+    ctx.strokeStyle = '#222';
+    ctx.lineWidth = 3;
+    // x-axis
+    ctx.beginPath();
+    ctx.moveTo(marginLeft, canvas.height - marginBottom);
+    ctx.lineTo(marginLeft + graphWidth, canvas.height - marginBottom);
+    ctx.stroke();
+    // y-axis
+    ctx.beginPath();
+    ctx.moveTo(marginLeft, canvas.height - marginBottom);
+    ctx.lineTo(marginLeft, marginBottom);
+    ctx.stroke();
+
+    // Axis labels
+    ctx.font = 'bold 20px Arial';
+    ctx.fillStyle = '#222';
+    ctx.fillText('x', marginLeft + graphWidth + 10, canvas.height - marginBottom + 5);
+    ctx.fillText('y', marginLeft - 25, marginBottom - 10);
+
+    // Draw parabola y = ax^2 + bx + c
+    ctx.strokeStyle = '#007bff';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    let started = false;
+    for (let x = xMin; x <= xMax; x += 0.05) {
+        let y = parabola.a * x * x + parabola.b * x + parabola.c;
+        if (y >= yMin && y <= yMax) {
+            let [px, py] = map(x, y);
+            if (!started) {
+                ctx.moveTo(px, py);
+                started = true;
+            } else {
+                ctx.lineTo(px, py);
+            }
+        }
+    }
+    ctx.stroke();
+
+    // Draw points
+    parabola.points.forEach((pt, idx) => {
+        let [px, py] = map(pt.x, pt.y);
+        ctx.beginPath();
+        ctx.arc(px, py, 9, 0, 2 * Math.PI);
+        ctx.fillStyle = idx === 0 ? '#e74c3c' : '#007bff';
+        ctx.fill();
+        ctx.strokeStyle = '#333';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+        ctx.font = 'bold 18px Arial';
+        ctx.fillStyle = idx === 0 ? '#e74c3c' : '#007bff';
+        ctx.fillText(`(${pt.x}, ${pt.y})`, px + 14, py - 14);
+    });
+}
 }
 }
 
